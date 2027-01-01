@@ -41,7 +41,23 @@ def find_missing(path: str) -> dict[str, Any]:
     }
 
 
-# Next: find_duplicates(path), then check_rules(...)
+@mcp.tool()
+def find_duplicates(path: str) -> dict[str, Any]:
+    """Find rows in a CSV file that exactly repeat an earlier row.
+
+    Row 1 is the first row after the header. At most 20 row numbers are listed.
+    """
+    df = load_csv(path)
+    repeated = df.duplicated()
+    row_numbers = [i + 1 for i, is_repeat in enumerate(repeated) if is_repeat]
+    return {
+        "rows": len(df),
+        "duplicate_rows": len(row_numbers),
+        "first_row_numbers": row_numbers[:20],
+    }
+
+
+# Next: check_rules(...)
 
 
 if __name__ == "__main__":

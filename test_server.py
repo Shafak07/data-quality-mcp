@@ -57,3 +57,26 @@ async def test_find_missing_counts_empty_values(client, tmp_path):
         "rows": 3,
         "missing": {"name": 1, "age": 1, "city": 2},
     }
+
+
+@pytest.mark.anyio
+async def test_find_duplicates_finds_repeated_rows(client):
+    result = await client.call_tool("find_duplicates", {"path": SAMPLE})
+
+    assert not result.is_error
+    assert result.structured_content == {
+        "rows": 5,
+        "duplicate_rows": 1,
+        "first_row_numbers": [4],
+    }
+
+
+@pytest.mark.anyio
+async def test_find_duplicates_lists_at_most_20_rows(client, tmp_path):
+    file = tmp_path / "repeats.csv"
+    file.write_text("name\n" + "Asha\n" * 31)
+
+    result = await client.call_tool("find_duplicates", {"path": str(file)})
+
+    assert result.structured_content["duplicate_rows"] == 30
+    assert result.structured_content["first_row_numbers"] == list(range(2, 22))

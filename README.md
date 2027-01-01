@@ -6,7 +6,7 @@ An MCP server, written in Python, that lets an AI app check CSV files for data p
 
 - [x] `profile_csv`: row count, column names and types
 - [x] `find_missing`: empty values in each column
-- [ ] `find_duplicates`: repeated rows
+- [x] `find_duplicates`: repeated rows
 - [ ] `check_rules`: simple rules, such as age must be 0-120
 
 ## Set up (Windows, Python 3.11 or newer)
