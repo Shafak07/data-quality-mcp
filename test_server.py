@@ -80,3 +80,57 @@ async def test_find_duplicates_lists_at_most_20_rows(client, tmp_path):
 
     assert result.structured_content["duplicate_rows"] == 30
     assert result.structured_content["first_row_numbers"] == list(range(2, 22))
+
+
+@pytest.mark.anyio
+async def test_check_rules_finds_age_out_of_range(client):
+    rules = [{"column": "age", "min": 0, "max": 120}]
+
+    result = await client.call_tool("check_rules", {"path": SAMPLE, "rules": rules})
+
+    assert not result.is_error
+    assert result.structured_content == {
+        "rows": 5,
+        "results": [
+            {
+                "column": "age",
+                "min": 0,
+                "max": 120,
+                "broken_rows": 1,
+                "first_row_numbers": [5],
+            }
+        ],
+    }
+
+
+@pytest.mark.anyio
+async def test_check_rules_limits_text_and_empty_cells(client, tmp_path):
+    file = tmp_path / "ages.csv"
+    file.write_text("name,age\nA,0\nB,120\nC,-1\nD,121\nE,abc\nF,\n")
+    rules = [{"column": "age", "min": 0, "max": 120}]
+
+    result = await client.call_tool("check_rules", {"path": str(file), "rules": rules})
+
+    # 0 and 120 are allowed, text breaks the rule, and an empty cell is skipped.
+    assert result.structured_content["results"][0]["first_row_numbers"] == [3, 4, 5]
+
+
+@pytest.mark.anyio
+async def test_check_rules_wrong_column_gives_clear_error(client):
+    rules = [{"column": "agee", "min": 0}]
+
+    result = await client.call_tool("check_rules", {"path": SAMPLE, "rules": rules})
+
+    assert result.is_error
+    assert "Column not found: agee" in result.content[0].text
+    assert "name, age, city" in result.content[0].text
+
+
+@pytest.mark.anyio
+async def test_check_rules_needs_a_min_or_max(client):
+    rules = [{"column": "age"}]
+
+    result = await client.call_tool("check_rules", {"path": SAMPLE, "rules": rules})
+
+    assert result.is_error
+    assert "needs a min or a max" in result.content[0].text
