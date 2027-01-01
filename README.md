@@ -1,5 +1,7 @@
 # Data Quality MCP
 
+[![Tests](https://github.com/Shafak07/data-quality-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Shafak07/data-quality-mcp/actions/workflows/tests.yml)
+
 An MCP server, written in Python, that lets an AI app check CSV files for data problems. Its tools only read files.
 
 ## Tools
