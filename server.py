@@ -39,11 +39,16 @@ def profile_csv(path: str) -> dict[str, Any]:
 
 @mcp.tool()
 def find_missing(path: str) -> dict[str, Any]:
-    """Count the empty values in each column of a CSV file."""
+    """Count the empty values in each column of a CSV file and say which rows they are in.
+
+    Row 1 is the first row after the header. At most 20 row numbers are listed per column.
+    """
     df = load_csv(path)
+    empty = df.isna()
     return {
         "rows": len(df),
-        "missing": {name: int(count) for name, count in df.isna().sum().items()},
+        "missing": {name: int(count) for name, count in empty.sum().items()},
+        "first_row_numbers": {name: true_row_numbers(empty[name])[:20] for name in df.columns},
     }
 
 
@@ -77,7 +82,7 @@ def check_rules(path: str, rules: list[Rule]) -> dict[str, Any]:
     """Check number rules on a CSV file, such as age must be 0-120.
 
     Text in a number column breaks the rule. Empty cells are skipped; use find_missing for those.
-    Row 1 is the first row after the header. At most 20 row numbers are listed per rule.
+    Row 1 is the first row after the header. At most 20 broken rows are listed per rule.
     """
     df = load_csv(path)
     results = []
@@ -97,13 +102,14 @@ def check_rules(path: str, rules: list[Rule]) -> dict[str, Any]:
 
         # Put the skipped empty cells back as False so row numbers match the file.
         row_numbers = true_row_numbers(broken.reindex(df.index, fill_value=False))
+        cells = df[rule.column].tolist()
         results.append(
             {
                 "column": rule.column,
                 "min": rule.min,
                 "max": rule.max,
                 "broken_rows": len(row_numbers),
-                "first_row_numbers": row_numbers[:20],
+                "first_broken": [{"row": n, "value": cells[n - 1]} for n in row_numbers[:20]],
             }
         )
     return {"rows": len(df), "results": results}

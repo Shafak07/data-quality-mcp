@@ -56,6 +56,7 @@ async def test_find_missing_counts_empty_values(client, tmp_path):
     assert result.structured_content == {
         "rows": 3,
         "missing": {"name": 1, "age": 1, "city": 2},
+        "first_row_numbers": {"name": [3], "age": [2], "city": [2, 3]},
     }
 
 
@@ -97,7 +98,7 @@ async def test_check_rules_finds_age_out_of_range(client):
                 "min": 0,
                 "max": 120,
                 "broken_rows": 1,
-                "first_row_numbers": [5],
+                "first_broken": [{"row": 5, "value": 250}],
             }
         ],
     }
@@ -112,7 +113,11 @@ async def test_check_rules_limits_text_and_empty_cells(client, tmp_path):
     result = await client.call_tool("check_rules", {"path": str(file), "rules": rules})
 
     # 0 and 120 are allowed, text breaks the rule, and an empty cell is skipped.
-    assert result.structured_content["results"][0]["first_row_numbers"] == [3, 4, 5]
+    assert result.structured_content["results"][0]["first_broken"] == [
+        {"row": 3, "value": "-1"},
+        {"row": 4, "value": "121"},
+        {"row": 5, "value": "abc"},
+    ]
 
 
 @pytest.mark.anyio
