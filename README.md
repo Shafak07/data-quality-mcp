@@ -48,6 +48,6 @@ Then ask something like "Are there any gaps in samples/people.csv?"
 | File doesn't exist | Clear "File not found" error | "File not found" error with the path | None needed |
 | Empty file | Clear error, no crash | Pandas raised `EmptyDataError`; the AI only saw "Error executing tool profile_csv", with no reason | Caught it in `load_csv` and raised a `ToolError` saying "File is empty" |
 | Wrong column name | Clear error | "Column not found: agee" error that lists the real columns | None needed |
-| Large file | Finishes in a reasonable time | | |
+| Large file (1,000,000 rows, 17 MB) | Finishes in a reasonable time | Each tool took under 1 second on my PC, with the right results | None needed |
 | AI picks the right tool | `profile_csv` for "what's in this file?" | Asked Claude 4 questions without naming a tool. It used the right tool first each time, and often ran extra ones. For "what's in this file?" it ran all four | None needed |
 | AI's answer matches the file | Same numbers as the tool | All counts matched. But Claude couldn't say what the bad age was, or which rows had empty cells, because the tools didn't return that | `check_rules` now returns the bad values and `find_missing` returns row numbers. Asked again: Claude said row 5 is 250 and row 2 has no age |

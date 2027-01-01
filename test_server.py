@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pytest
@@ -139,3 +140,31 @@ async def test_check_rules_needs_a_min_or_max(client):
 
     assert result.is_error
     assert "needs a min or a max" in result.content[0].text
+
+
+@pytest.mark.anyio
+async def test_large_file_is_correct_and_quick(client, tmp_path):
+    # 1,000,000 rows. Only the last three have problems.
+    file = tmp_path / "large.csv"
+    with file.open("w") as f:
+        f.write("id,age,city\n")
+        f.writelines(f"{i},{i % 100},Delhi\n" for i in range(1, 999_998))
+        f.write("999998,,Delhi\n")
+        f.write("999999,250,Delhi\n")
+        f.write("999999,250,Delhi\n")
+    path = {"path": str(file)}
+    rules = [{"column": "age", "min": 0, "max": 120}]
+
+    start = time.perf_counter()
+    profile = await client.call_tool("profile_csv", path)
+    missing = await client.call_tool("find_missing", path)
+    duplicates = await client.call_tool("find_duplicates", path)
+    checked = await client.call_tool("check_rules", {**path, "rules": rules})
+    seconds = time.perf_counter() - start
+
+    assert profile.structured_content["rows"] == 1_000_000
+    assert missing.structured_content["first_row_numbers"]["age"] == [999_998]
+    assert duplicates.structured_content["first_row_numbers"] == [1_000_000]
+    assert checked.structured_content["results"][0]["broken_rows"] == 2
+    # Normally about 2 seconds. The limit is loose so a slow machine doesn't fail it.
+    assert seconds < 30
